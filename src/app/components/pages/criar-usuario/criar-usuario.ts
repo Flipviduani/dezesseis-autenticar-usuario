@@ -1,5 +1,6 @@
 import { CommonModule } from '@angular/common';
-import { Component } from '@angular/core';
+import { HttpClient } from '@angular/common/http';
+import { Component, inject, signal } from '@angular/core';
 import { FormControl, FormGroup, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
 
 @Component({
@@ -14,23 +15,39 @@ import { FormControl, FormGroup, FormsModule, ReactiveFormsModule, Validators } 
 })
 export class CriarUsuario {
 
+  private http = inject(HttpClient);
+
+  mensagemSucesso = signal('');
+  mensagemErro = signal('');
+
   formCriarUsuario = new FormGroup({
-    nome : new FormControl('', [
+    nome: new FormControl('', [
       Validators.required,
       Validators.minLength(6),
     ]),
-    email : new FormControl('', [
+    email: new FormControl('', [
       Validators.required,
       Validators.email,
     ]),
-    senha : new FormControl('', [
+    senha: new FormControl('', [
       Validators.required,
       Validators.pattern(/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&])[A-Za-z\d@$!%*?&]{8,}$/),
     ])
   });
 
   criarUsuario() {
-    console.log(this.formCriarUsuario.value);
-  }
+    this.mensagemSucesso.set('')
+    this.mensagemErro.set('');
 
+    this.http.post<any>('http://localhost:8082/api/v1/usuario/criar', this.formCriarUsuario.value).subscribe({
+      next: (resposta) => {
+        this.mensagemSucesso.set(resposta.mensagem);
+        this.formCriarUsuario.reset();
+      },
+      error: (e) => {
+        this.mensagemErro.set(e.error.mensagem);
+      }
+    });
+
+  }
 }
